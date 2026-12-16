@@ -1,127 +1,170 @@
-# 🌦 WeatherApp
+🌦 WeatherApp
+Android-приложение для отображения текущей погоды, прогноза по дням/часам и домашнего виджета, написанное на Kotlin с применением Clean Architecture и MVI.
 
-Android-приложение для отображения текущей погоды и прогноза по дням/часам, написанное на Kotlin с применением Clean Architecture и MVI.
+✨ Возможности
+📍 Определение текущего местоположения через FusedLocationProvider (с поддержкой точной и приблизительной геолокации на Android 12+)
+🔍 Поиск погоды по названию города
+🌡 Текущая погода: температура, состояние, иконка, min/max
+📅 Прогноз на 3 дня (сегодня и 2 последующих)
+🕐 Почасовой прогноз (ближайшие 24 часа или выбранный день)
+💾 Локальное кэширование через Room (работает офлайн)
+🔄 Кастомный Swipe-to-Refresh для обновления карточки
+🌐 Локализация интерфейса и данных (через параметр API lang=ru)
+🏠 Домашний виджет на Jetpack Glance:
+   - текущая погода, иконка, описание
+   - фоновое обновление через WorkManager (раз в 30 минут + при смене города)
+   - мгновенное обновление при смене города в приложении
+   - кэширование иконки с атомарной записью на диск (Coil)
 
-## ✨ Возможности
+🛠 Технологический стек
+Язык и асинхронность
 
-- 📍 Определение текущего местоположения через FusedLocationProvider (с поддержкой точной и приблизительной геолокации на Android 12+)
-- 🔍 Поиск погоды по названию города
-- 🌡 Текущая погода: температура, состояние, иконка, min/max
-- 📅 Прогноз на 3 дня (сегодня и 2 последующих)
-- 🕐 Почасовой прогноз (ближайшие 24 часа или выбранный день)
-- 💾 Локальное кэширование через Room (работает офлайн)
-- 🔄 Кастомный Swipe-to-Refresh для обновления карточки
-- 🌐 Локализация интерфейса и данных (через параметр API `lang=ru`)
+Kotlin
+Coroutines + Flow (StateFlow, Channel)
+ViewModel, Lifecycle, repeatOnLifecycle
+Архитектура
 
-## 🛠 Технологический стек
+Clean Architecture (data / domain / presentation)
+MVI (Model-View-Intent) с одноразовыми эффектами
+Repository pattern + Single Source of Truth (SSOT)
+Dependency Inversion для фоновых задач и UI виджета
+Сеть
 
-**Язык и асинхронность**
-- Kotlin
-- Coroutines + Flow (StateFlow, Channel)
-- ViewModel, Lifecycle, repeatOnLifecycle
+Retrofit 2
+OkHttp 4.12.0 + HttpLoggingInterceptor
+Gson + @SerializedName
+Локальное хранилище
 
-**Архитектура**
-- Clean Architecture (data / domain / presentation)
-- MVI (Model-View-Intent) с одноразовыми эффектами
-- Repository pattern + Single Source of Truth (SSOT)
+Room (SQLite) — погода, прогнозы, почасовка
+DataStore Preferences — выбранный город (нужен виджету в отдельном процессе)
+Composite Primary Keys
+ForeignKey с CASCADE
+@Relation для связывания текущей погоды, дневного и почасового прогноза
+@Transaction для атомарного обновления
+Фоновая работа
 
-**Сеть**
-- Retrofit 2
-- OkHttp 4.12.0 + HttpLoggingInterceptor
-- Gson + @SerializedName
+WorkManager 2.9.0 + Hilt Work
+PeriodicWorkRequest (раз в 30 минут) + OneTimeWorkRequest (немедленный триггер)
+Constraints (NetworkType.CONNECTED)
+Умный retry: NetworkError/DataBaseError → retry, ServerError/ParseError → failure
+Виджет
 
-**Локальное хранилище**
-- Room (SQLite)
-- Composite Primary Keys
-- ForeignKey с CASCADE
-- @Relation для связывания текущей погоды, дневного и почасового прогноза
-- @Transaction для атомарного обновления
+Jetpack Glance 1.1.0
+GlanceAppWidget + GlanceAppWidgetReceiver
+AppWidgetProvider metadata (minWidth/minHeight, targetCellWidth/Height, updatePeriodMillis)
+EntryPointAccessors для доступа к Hilt-зависимостям внутри provideGlance
+collectAsState для реактивного обновления UI виджета
+DI
 
-**DI**
-- Hilt (Dagger Hilt) с использованием `@ActivityRetainedScoped` для холдеров
+Hilt (Dagger Hilt)
+@ActivityRetainedScoped для холдеров
+@HiltWorker + HiltWorkerFactory для WorkManager
+@Binds для инверсии зависимостей (WidgetUiRefresher, WidgetUpdateTrigger, WeatherIconDownloader)
+UI
 
-**UI**
-- ViewBinding
-- Material Design Components
-- RecyclerView + ListAdapter
-- ViewPager2 + TabLayout
-- Picasso
+ViewBinding
+Material Design Components
+RecyclerView + ListAdapter
+ViewPager2 + TabLayout
+Picasso (экраны) + Coil (загрузка иконки виджета)
+Тестирование
 
-**Тестирование**
-- JUnit, MockK, kotlinx-coroutines-test (21 Unit-тест)
+JUnit, MockK, kotlinx-coroutines-test (22 Unit-теста)
 
-## 🧱 Архитектура
+🧱 Архитектура
+Проект разделён на три слоя с чёткими границами: presentation → domain ← data
 
-Проект разделён на три слоя с чёткими границами:
-`presentation → domain ← data`
+📦 data
+remote — Retrofit API (WeatherApi), обёртка WeatherRemoteDataSource
+models (DTO) — WeatherResponseDTO, LocationDTO, CurrentDTO, ConditionDTO, ForecastDTO, ForecastDayDTO, DayDTO, HourDTO
+mappers — DtoToEntityMapper (DTO → Entity), EntityToDomainMapper (Entity → Domain)
+room — CurrentWeatherEntity, ForecastDayEntity, HourlyWeatherEntity, WeatherWithDetails (@Relation), WeatherDao, WeatherDataBase
+repository — WeatherRepositoryImpl
+location — FusedLocationTracker (реализация получения GPS)
+preferences — CityPreferencesImpl (DataStore, выбранный город для виджета)
+worker — WeatherUpdateWorker (фоновая цепочка обновления), WidgetUpdateScheduler (периодический и немедленный запуск)
+image — WeatherIconDownloaderImpl (Coil + атомарная запись иконки в filesDir)
 
-### 📦 data
-- **remote** — Retrofit API (`WeatherApi`), обёртка `WeatherRemoteDataSource`
-- **models (DTO)** — `WeatherResponseDTO`, `LocationDTO`, `CurrentDTO`, `ConditionDTO`, `ForecastDTO`, `ForecastDayDTO`, `DayDTO`, `HourDTO`
-- **mappers** — `DtoToEntityMapper` (DTO → Entity), `EntityToDomainMapper` (Entity → Domain)
-- **room** — `CurrentWeatherEntity`, `ForecastDayEntity`, `HourlyWeatherEntity`, `WeatherWithDetails` (@Relation), `WeatherDao`, `WeatherDataBase`
-- **repository** — `WeatherRepositoryImpl`
-- **location** — `FusedLocationTracker` (реализация получения GPS)
+📦 domain
+models — CurrentWeather, DailyForecast, HourlyForecast (типизированные данные с Double и LocalDate)
+repository — интерфейс WeatherRepository
+location — интерфейс LocationTracker и LocationResult (sealed class)
+preferences — интерфейс CityPreferences
+image — интерфейс WeatherIconDownloader
+widget — интерфейсы WidgetUiRefresher и WidgetUpdateTrigger
+useCases — GetCurrentWeatherUseCase, GetForecastWeatherUseCase, GetHoursForDayUseCase, RefreshWeatherUseCase, TriggerWidgetUpdateUseCase
 
-### 📦 domain
-- **models** — `CurrentWeather`, `DailyForecast`, `HourlyForecast` (типизированные данные с `Double` и `LocalDate`)
-- **repository** — интерфейс `WeatherRepository`
-- **location** — интерфейс `LocationTracker` и `LocationResult` (sealed class)
-- **useCases** — `GetCurrentWeatherUseCase`, `GetForecastWeatherUseCase`, `GetHoursForDayUseCase`, `RefreshWeatherUseCase`
+📦 presentation
+fragments — main, days, hours (каждый со своим ViewModel, UiState, UiEvent)
+holders — CityHolder, SelectedDayHolder (@ActivityRetainedScoped для связи между ViewModel)
+adapters — RecyclerWeatherAdapter
+mappers — WeatherUiMapper (форматирование Domain → UI)
+widget — WeatherWidget (Glance UI), WeatherWidgetReceiver, GlanceWidgetUiRefresher, WidgetEntryPoint
 
-### 📦 presentation
-- **fragments** — `main`, `days`, `hours` (каждый со своим ViewModel, UiState, UiEvent)
-- **holders** — `CityHolder`, `SelectedDayHolder` (`@ActivityRetainedScoped` для связи между ViewModel)
-- **adapters** — `RecyclerWeatherAdapter`
-- **mappers** — `WeatherUiMapper` (форматирование Domain → UI)
-
-## 🔄 Поток данных (SSOT)
+🔄 Поток данных (SSOT)
+Экраны приложения:
 Retrofit → DTO → Entities → Room → Flow → Domain → ViewModel → UI
 
-text
+Виджет:
+ViewModel / WorkManager → WeatherUpdateWorker → RefreshWeatherUseCase → Room
+                                                     ↓
+                                        WeatherIconDownloaderImpl → filesDir/weather_icon.png
+                                                     ↓
+                                        WidgetUiRefresher → Glance → UI виджета
 
-**Retrofit пишет в Room. Всё остальное читается только из Room.** Это даёт:
+Retrofit пишет в Room. Всё остальное читается только из Room. Это даёт:
 - работу офлайн
 - единый источник правды
 - реактивное обновление UI при изменении БД
+- виджет читает те же данные, что и приложение
 
-## 🎯 Что реализовано
+🎯 Что реализовано
+✅ Переход с Volley на Retrofit + OkHttp
+✅ Замена LiveData и EventBus на StateFlow и Channel
+✅ Переход с MVVM на MVI (одноразовые эффекты через Channel)
+✅ Кэширование через Room с нормализацией (3 таблицы)
+✅ SSOT: single source of truth через Room
+✅ Hilt для внедрения зависимостей (холдеры на @ActivityRetainedScoped)
+✅ Абстракция геолокации (LocationTracker + suspendCancellableCoroutine)
+✅ Вынос бизнес-логики фильтрации часов в Domain (с учетом часовых поясов)
+✅ Полная локализация (lang=ru, strings.xml, отсутствие Context в ViewModel)
+✅ Кастомный Swipe-to-Refresh (без ломки верстки)
+✅ Домашний виджет на Jetpack Glance с реактивным обновлением (collectAsState)
+✅ Фоновое обновление виджета через WorkManager + Hilt (Periodic + OneTime)
+✅ Мгновенное обновление виджета при смене города (TriggerWidgetUpdateUseCase)
+✅ Хранение выбранного города в DataStore (доступно виджету в отдельном процессе)
+✅ Атомарная запись иконки погоды (File.createTempFile + Os.rename, защита от битых файлов)
+✅ Инверсия зависимостей для виджета: WidgetUiRefresher (domain) ← GlanceWidgetUiRefresher (presentation), WidgetUpdateTrigger (domain) ← WidgetUpdateScheduler (data)
+✅ Умный retry в Worker: временные ошибки → retry, логические → failure
+✅ 22 Unit-теста: ViewModel, Repository, Use Cases и мапперы (mockk + StandardTestDispatcher)
 
-- ✅ Переход с Volley на Retrofit + OkHttp
-- ✅ Замена LiveData и EventBus на StateFlow и Channel
-- ✅ Переход с MVVM на MVI (одноразовые эффекты через Channel)
-- ✅ Кэширование через Room с нормализацией (3 таблицы)
-- ✅ SSOT: single source of truth через Room
-- ✅ Hilt для внедрения зависимостей (холдеры на `@ActivityRetainedScoped`)
-- ✅ Абстракция геолокации (LocationTracker + suspendCancellableCoroutine)
-- ✅ Вынос бизнес-логики фильтрации часов в Domain (с учетом часовых поясов)
-- ✅ Полная локализация (lang=ru, strings.xml, отсутствие Context в ViewModel)
-- ✅ Кастомный Swipe-to-Refresh (без ломки верстки)
-- ✅ 21 Unit-тест: ViewModel, Repository, Use Cases и мапперы (mockk + StandardTestDispatcher)
-
-## 📸 Скриншоты
-
+📸 Скриншоты
 <p align="center">
+  <img src="screenshots/widget_screen.jpg" width="250"/>
   <img src="screenshots/main_screen.jpg" width="250"/>
   <img src="screenshots/days_screen.jpg" width="250"/>
 </p>
 
-## 🚀 Как запустить
+🚀 Как запустить
+1. Клонировать репозиторий
 
-**1. Клонировать репозиторий**
+git clone https://github.com/Kirill2502/WeatherApp.git
 
-Выполните в терминале:
-`git clone https://github.com/Kirill2502/WeatherApp.git`
+2. Получить API-ключ
 
-**2. Получить API-ключ**
+Зарегистрируйтесь на weatherapi.com и получите бесплатный API-ключ.
 
-Зарегистрируйтесь на [weatherapi.com](https://www.weatherapi.com/) и получите бесплатный API-ключ.
+3. Настроить local.properties
 
-**3. Настроить local.properties**
+Создайте файл local.properties в корне проекта и добавьте туда ваш ключ:
 
-Создайте файл `local.properties` в корне проекта и добавьте туда ваш ключ:
-`WEATHER_API_KEY=твой_ключ`
+WEATHER_API_KEY=твой_ключ
 
-**4. Запустить проект**
+4. Запустить проект
 
-Откройте проект в **Android Studio**, дождитесь окончания синхронизации Gradle и запустите приложение на эмуляторе или реальном устройстве (минимальная версия Android — 7.0 / API 24).
+Откройте проект в Android Studio, дождитесь окончания синхронизации Gradle и запустите приложение на эмуляторе или реальном устройстве (минимальная версия Android — 7.0 / API 24).
+
+5. Добавить виджет
+
+Долгое нажатие на рабочем столе → «Виджеты» → WeatherApp → перетащить на экран.
+При первом добавлении виджет сам запросит обновление данных, если город ещё не выбран.
