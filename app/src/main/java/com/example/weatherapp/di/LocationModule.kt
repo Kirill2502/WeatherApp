@@ -6,7 +6,13 @@ import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-
+/**
+ * DI-модуль для геолокации.
+ *
+ * Связывает доменный интерфейс LocationTracker с его конкретной реализацией
+ * на базе FusedLocationProvider. Благодаря этому ViewModel не зависит от
+ * Android-фреймворка и может быть легко протестирована.
+ */
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class LocationModule {

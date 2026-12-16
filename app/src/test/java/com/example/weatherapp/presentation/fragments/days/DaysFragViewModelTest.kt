@@ -1,6 +1,8 @@
 package com.example.weatherapp.presentation.fragments.days
 
+import com.example.weatherapp.domain.models.CurrentWeather
 import com.example.weatherapp.domain.models.DailyForecast
+import com.example.weatherapp.domain.useCases.GetCurrentWeatherUseCase
 import com.example.weatherapp.domain.useCases.GetForecastWeatherUseCase
 import com.example.weatherapp.presentation.holders.CityHolder
 import com.example.weatherapp.presentation.holders.SelectedDayHolder
@@ -28,15 +30,40 @@ class DaysFragViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
 
+    private val getCurrentWeatherUseCase = mockk<GetCurrentWeatherUseCase>()
     private val getForecastWeatherUseCase = mockk<GetForecastWeatherUseCase>()
     private lateinit var cityHolder: CityHolder
     private lateinit var selectedDayHolder: SelectedDayHolder
+
+    private val today = DailyForecast(
+        date = LocalDate.of(2026, 9, 22),
+        conditionText = "Sunny",
+        conditionCode = 1000,
+        iconUrl = "https://cdn.weatherapi.com/sunny.png",
+        maxTempC = 25.0,
+        minTempC = 15.0
+    )
+
+    private val tomorrow = today.copy(date = LocalDate.of(2026, 9, 23), maxTempC = 22.0)
+
+    private val current = CurrentWeather(
+        cityName = "Москва",
+        updatedAt = today.date.atTime(13, 0),
+        conditionText = "Sunny",
+        conditionCode = 1000,
+        iconUrl = "https://cdn.weatherapi.com/sunny.png",
+        tempC = 20.0,
+        maxTempC = 25.0,
+        minTempC = 15.0
+    )
 
     @Before
     fun setup() {
         Dispatchers.setMain(testDispatcher)
         cityHolder = CityHolder()
         selectedDayHolder = SelectedDayHolder()
+
+        every { getCurrentWeatherUseCase(any()) } returns flowOf(current)
     }
 
     @After
@@ -45,6 +72,7 @@ class DaysFragViewModelTest {
     }
 
     private fun createViewModel() = DaysFragViewModel(
+        getCurrentWeatherUseCase = getCurrentWeatherUseCase,
         getForecastWeatherUseCase = getForecastWeatherUseCase,
         selectedDayHolder = selectedDayHolder,
         cityHolder = cityHolder
@@ -71,7 +99,7 @@ class DaysFragViewModelTest {
         advanceUntilIdle()
 
         Assert.assertEquals(
-            forecast.map { it.toListItem() },
+            forecast.map { it.toListItem(today.date) },
             viewModel.uiState.value.forecastListData
         )
         verify(exactly = 1) { getForecastWeatherUseCase("Moscow") }
@@ -101,15 +129,4 @@ class DaysFragViewModelTest {
 
         Assert.assertNull(selectedDayHolder.selectedDay.value)
     }
-
-    private val today = DailyForecast(
-        date = LocalDate.of(2026, 9, 22),
-        conditionText = "Sunny",
-        conditionCode = 1000,
-        iconUrl = "https://cdn.weatherapi.com/sunny.png",
-        maxTempC = 25.0,
-        minTempC = 15.0
-    )
-
-    private val tomorrow = today.copy(date = LocalDate.of(2026, 9, 23), maxTempC = 22.0)
 }

@@ -7,9 +7,11 @@ import com.example.weatherapp.R
 import com.example.weatherapp.domain.error.AppError
 import com.example.weatherapp.domain.location.LocationResult
 import com.example.weatherapp.domain.location.LocationTracker
+import com.example.weatherapp.domain.preferences.CityPreferences
 import com.example.weatherapp.domain.useCases.GetCurrentWeatherUseCase
 import com.example.weatherapp.domain.useCases.GetForecastWeatherUseCase
 import com.example.weatherapp.domain.useCases.RefreshWeatherUseCase
+import com.example.weatherapp.domain.useCases.TriggerWidgetUpdateUseCase
 import com.example.weatherapp.presentation.holders.CityHolder
 import com.example.weatherapp.presentation.holders.SelectedDayHolder
 import com.example.weatherapp.presentation.mappers.toCardUi
@@ -34,7 +36,10 @@ class MainFragViewModel @Inject constructor(
     private val refreshWeatherUseCase: RefreshWeatherUseCase,
     private val selectedDayHolder: SelectedDayHolder,
     private val cityHolder: CityHolder,
-    private val locationTracker: LocationTracker
+    private val locationTracker: LocationTracker,
+    private val cityPreferences: CityPreferences,
+    private val triggerWidgetUpdateUseCase: TriggerWidgetUpdateUseCase
+
 
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(MainUiState())
@@ -152,6 +157,8 @@ class MainFragViewModel @Inject constructor(
                     _effects.send(MainFragmentUiEffect.ShowError(e.toUserMessage()))
                 }
             } finally {
+                // Запускаем Воркер только после того, как Room обновлён
+                triggerWidgetUpdateUseCase(city)
                 _uiState.update { it.copy(isRefreshing = false) }
             }
 
@@ -176,6 +183,11 @@ class MainFragViewModel @Inject constructor(
         cityHolder.set(city)
         selectedDayHolder.clear()// <--- СБРАСЫВАЕМ СТАРУЮ ДАТУ ПРИ СМЕНЕ ГОРОДА
         currentCityFlow.value = city
-        refresh(city)
+        // Сохраняем город в DataStore для виджета
+        viewModelScope.launch {
+            cityPreferences.saveCity(city)
+            refresh(city)
+        }
+
     }
 }

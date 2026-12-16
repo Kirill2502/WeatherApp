@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt.android)
+    alias(libs.plugins.compose.compiler)
 }
 val localProperties = Properties().apply{
     val file = rootProject.file("local.properties")
@@ -15,6 +16,7 @@ android {
     buildFeatures{
         viewBinding = true
         buildConfig = true
+        compose = true
     }
 
     namespace = "com.example.weatherapp"
@@ -83,6 +85,19 @@ dependencies {
     implementation(libs.androidx.recyclerview)
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
+    // Glance для виджетов
+    implementation(libs.androidx.glance.appwidget)
+    implementation(libs.androidx.glance.material3)
+    implementation(libs.coil)
+    // WorkManager для фонового обновления
+    implementation(libs.androidx.work.runtime.ktx)
+    // Hilt для WorkManager
+    implementation(libs.androidx.hilt.work)
+
+    implementation(libs.androidx.datastore.preferences)
+    ksp(libs.androidx.hilt.compiler)
+
+
     ksp(libs.room.compiler)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

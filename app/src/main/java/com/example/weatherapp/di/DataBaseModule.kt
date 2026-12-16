@@ -10,7 +10,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
-
+//фабрика для создания базы данных
 @Module()
 @InstallIn(SingletonComponent::class)
 object DataBaseModule {

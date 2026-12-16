@@ -28,4 +28,12 @@
     <string name="today">Сегодня</string>
     <string name="tomorrow">Завтра</string>
     <string name="day_after_tomorrow">Послезавтра</string>
+
+    <!-- Строки для виджета -->
+    <string name="widget_no_city">Нет города</string>
+    <string name="widget_select_city">Выберите город</string>
+    <string name="widget_no_data">Нет данных</string>
+    <string name="widget_temp_placeholder">--</string>
+    <string name="widget_temp_placeholder_celsius">--°C</string>
+    <string name="widget_icon_description">Иконка погоды</string>
 </resources>
