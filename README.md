@@ -179,8 +179,11 @@ Retrofit пишет в Room. Всё остальное читается толь
 
 ## 📸 Скриншоты
 
-\<p align="center">   \<img src="screenshots/widget_screen.jpg" width="250"/>   \<img src="screenshots/main_screen.jpg" width="250"/>   \<img src="screenshots/days_screen.jpg" width="250"/> \</p>
-
+<p align="center">
+  <img src="screenshots/widget_screen.jpg" width="250"/>
+  <img src="screenshots/main_screen.jpg" width="250"/>
+  <img src="screenshots/days_screen.jpg" width="250"/>
+</p>
 ## 🚀 Как запустить
 
 ### 1. Клонировать репозиторий
