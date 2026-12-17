@@ -7,6 +7,7 @@ import com.example.weatherapp.data.models.LocationDTO
 import com.example.weatherapp.data.models.WeatherResponseDTO
 import com.example.weatherapp.data.remote.WeatherRemoteDataSource
 import com.example.weatherapp.data.room.dao.WeatherDao
+import com.example.weatherapp.domain.error.AppError
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.just
@@ -47,7 +48,7 @@ class WeatherRepositoryImplTest {
 
         val result = repository.refreshWeather("Moscow")
 
-        assertTrue(result.exceptionOrNull() is IOException)
+        assertTrue(result.exceptionOrNull() is AppError.NetworkError)
         coVerify(exactly = 0) { dao.replaceWeather(any(), any(), any()) }
     }
 

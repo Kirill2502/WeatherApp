@@ -32,7 +32,7 @@ class WeatherUiMapperTest {
         ).toCardUi()
 
         assertEquals("11°C", card.tempText)
-        assertEquals("14°C/6°C", card.maxMinText)
+        assertEquals("6°/14°C", card.maxMinText)
         assertEquals("04.10.2026 13:30", card.dateText)
         assertTrue(card.showMaxMin)
     }
@@ -49,7 +49,7 @@ class WeatherUiMapperTest {
         ).toCardUi(cityName = "Москва")
 
         assertEquals("Москва", card.cityName)
-        assertEquals("9°C/3°C", card.tempText)
+        assertEquals("3°/9°C", card.tempText)
         assertFalse(card.showMaxMin)
     }
 }

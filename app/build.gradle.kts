@@ -7,13 +7,13 @@ plugins {
     alias(libs.plugins.hilt.android)
     alias(libs.plugins.compose.compiler)
 }
-val localProperties = Properties().apply{
+val localProperties = Properties().apply {
     val file = rootProject.file("local.properties")
     if (file.exists()) file.inputStream().use { load(it) }
 }
 
 android {
-    buildFeatures{
+    buildFeatures {
         viewBinding = true
         buildConfig = true
         compose = true
@@ -30,9 +30,11 @@ android {
         versionCode = 1
         versionName = "1.0"
 
-        // Ключ берём из local.properties (файл в .gitignore), чтобы он не попадал в git
+        // Источники ключа по порядку: local.properties -> переменная окружения -> пустая строка.
+        // Пустая строка нужна, чтобы CI мог собрать проект и запустить unit-тесты без настоящего ключа.
         val weatherApiKey = localProperties.getProperty("WEATHER_API_KEY")
-            ?: error("Добавьте WEATHER_API_KEY=<ваш ключ> в local.properties")
+            ?: System.getenv("WEATHER_API_KEY")
+            ?: ""
         buildConfigField("String", "WEATHER_API_KEY", "\"$weatherApiKey\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -102,4 +104,12 @@ dependencies {
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
+}
+gradle.taskGraph.whenReady {
+    val isRelease = allTasks.any { it.name.contains("Release", ignoreCase = true) }
+    val key =
+        localProperties.getProperty("WEATHER_API_KEY") ?: System.getenv("WEATHER_API_KEY") ?: ""
+    if (isRelease && key.isBlank()) {
+        throw GradleException("WEATHER_API_KEY не задан: добавьте его в local.properties")
+    }
 }
