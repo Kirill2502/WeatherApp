@@ -18,16 +18,19 @@ import com.example.weatherapp.presentation.mappers.toCardUi
 import com.example.weatherapp.presentation.models.CurrentCardUi
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 
 @HiltViewModel
 class MainFragViewModel @Inject constructor(
@@ -56,6 +59,7 @@ class MainFragViewModel @Inject constructor(
 
     //Это защита от повторного запроса GPS при повороте экрана.
     private var initialLoadRequested = false
+    private var loadJob: Job? = null
 
     init {
         observeWeather()
@@ -68,7 +72,15 @@ class MainFragViewModel @Inject constructor(
                 // Геолокацию запрашиваем только один раз — при первом открытии экрана
                 if (!initialLoadRequested) {
                     initialLoadRequested = true
-                    loadWeatherByLocation(askToEnableLocation = true)
+                    viewModelScope.launch {
+                        val saved = cityPreferences.selectedCity.firstOrNull()
+                        if (!saved.isNullOrBlank()) {
+                            currentCity = saved
+                            cityHolder.set(saved)
+                            currentCityFlow.value = saved
+                        }
+                        loadWeatherByLocation(askToEnableLocation = true)
+                    }
                 }
             }
 
@@ -170,7 +182,9 @@ class MainFragViewModel @Inject constructor(
     private fun Throwable.toUserMessage(): Int = when (this) {
         is AppError.NetworkError -> R.string.error_network
         is AppError.ParseError -> R.string.error_parsing
-        is AppError.ServerError -> R.string.error_server
+        is AppError.ServerError -> if (code == 400) R.string.error_city_not_found
+        else R.string.error_server
+
         is AppError.DataBaseError -> R.string.error_database
         is AppError.UnknownError -> R.string.error_unknown
         else -> R.string.error_else
@@ -179,15 +193,37 @@ class MainFragViewModel @Inject constructor(
 
     // общая логика — и для города, и для координат
     private fun loadWeather(city: String) {
-        currentCity = city
-        cityHolder.set(city)
-        selectedDayHolder.clear()// <--- СБРАСЫВАЕМ СТАРУЮ ДАТУ ПРИ СМЕНЕ ГОРОДА
-        currentCityFlow.value = city
-        // Сохраняем город в DataStore для виджета
-        viewModelScope.launch {
-            cityPreferences.saveCity(city)
-            refresh(city)
+        val city = city.trim()
+        if (city.isBlank()) {
+            return
         }
 
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            _uiState.update { it.copy(isRefreshing = true) }
+            try {
+                val result = try {
+                    refreshWeatherUseCase(city)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Result.failure(AppError.UnknownError())
+                }
+
+                if (result.isSuccess) {
+                    currentCity = city
+                    cityHolder.set(city)
+                    selectedDayHolder.clear()
+                    currentCityFlow.value = city
+                    cityPreferences.saveCity(city)   // до триггера: виджет читает город из DataStore
+                    triggerWidgetUpdateUseCase(city)
+                } else {
+                    val error = result.exceptionOrNull() ?: AppError.UnknownError()
+                    _effects.send(MainFragmentUiEffect.ShowError(error.toUserMessage()))
+                }
+            } finally {
+                _uiState.update { it.copy(isRefreshing = false) }
+            }
+        }
     }
 }

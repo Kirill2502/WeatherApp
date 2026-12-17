@@ -23,6 +23,8 @@
     <string name="error_unknown">Что-то пошло не так</string>
     <string name="error_else">Ошибка обновления</string>
     <string name="no_data">Нет данных</string>
+    <string name="error_city_not_found">Город не найден</string>
+    <string name="error_empty_city">Введите название города</string>
 
     <!-- Дни -->
     <string name="today">Сегодня</string>

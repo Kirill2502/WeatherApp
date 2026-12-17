@@ -66,6 +66,7 @@ class MainFragViewModelTest {
         every { getForecastWeatherUseCase(any()) } returns flowOf(emptyList())
         coEvery { refreshWeatherUseCase(any()) } returns Result.success(Unit)
         coEvery { cityPreferences.saveCity(any()) } returns Result.success(Unit)
+        every { cityPreferences.selectedCity } returns flowOf(null)
         every { triggerWidgetUpdateUseCase(any()) } returns Unit
     }
 
@@ -106,6 +107,7 @@ class MainFragViewModelTest {
     fun `refresh without internet - sends ShowError effect`() = runTest(testDispatcher) {
         coEvery { refreshWeatherUseCase("Moscow") } returns Result.failure(AppError.NetworkError())
         val viewModel = createViewModel()
+        val cityBefore = cityHolder.currentCity.value
 
         viewModel.onEvent(MainFragmentUiEvent.LoadWeather("Moscow"))
         advanceUntilIdle()
@@ -114,6 +116,18 @@ class MainFragViewModelTest {
             MainFragmentUiEffect.ShowError(R.string.error_network),
             viewModel.effects.first()
         )
+        assertEquals(cityBefore, cityHolder.currentCity.value)
+        coVerify(exactly = 0) { cityPreferences.saveCity(any()) }
+        verify(exactly = 0) { triggerWidgetUpdateUseCase(any()) }
+    }
+    @Test
+    fun `LoadWeather with blank city - does not call network`() = runTest(testDispatcher) {
+        val viewModel = createViewModel()
+
+        viewModel.onEvent(MainFragmentUiEvent.LoadWeather("   "))
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { refreshWeatherUseCase(any()) }
     }
 
     @Test
