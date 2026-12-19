@@ -19,3 +19,10 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# DTO десериализуются Gson через рефлексию: не удалять и не переименовывать
+-keep class com.example.weatherapp.data.models.** { *; }
+
+# Номера строк в стектрейсах релизных падений (расшифровываются через mapping.txt)
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
