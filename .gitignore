@@ -32,3 +32,5 @@ Thumbs.db
 # Secrets 
 *.properties
 secrets.properties
+*.jks
+*.keystore

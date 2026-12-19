@@ -11,6 +11,7 @@ val localProperties = Properties().apply {
     val file = rootProject.file("local.properties")
     if (file.exists()) file.inputStream().use { load(it) }
 }
+val keystorePath: String? = localProperties.getProperty("KEYSTORE_FILE")
 
 android {
     buildFeatures {
@@ -18,12 +19,31 @@ android {
         buildConfig = true
         compose = true
     }
-
+    // Описываем, ЧЕМ подписывать приложение. Здесь только описание набора данных
+    // для подписи, сама подпись произойдёт при сборке release.
+    signingConfigs {
+        // На CI (GitHub) файла local.properties нет, значит, keystorePath == null.
+        // Тогда конфигурацию не создаём вообще, и сборка тестов не падает.
+        if (keystorePath != null) {
+            // Создаём конфигурацию с именем "release". По этому имени на неё
+            // ссылается buildTypes: signingConfigs.getByName("release")
+            create("release") {
+                storeFile = file(keystorePath)
+                // Пароль, которым защищён сам файл хранилища.
+                storePassword = localProperties.getProperty("KEYSTORE_PASSWORD")
+                // Имя ключа внутри файла. В одном хранилище может быть несколько
+                // ключей, alias говорит, какой именно взять (у нас "weatherapp").
+                keyAlias = localProperties.getProperty("KEY_ALIAS")
+                // Пароль самого ключа. У нас он равен паролю хранилища (формат PKCS12).
+                keyPassword = localProperties.getProperty("KEY_PASSWORD")
+            }
+        }
+    }
     namespace = "com.example.weatherapp"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.example.weatherapp"
+        applicationId = "ru.kirill.pogoda"
         minSdk = 24
         //noinspection OldTargetApi
         targetSdk = 36
@@ -47,6 +67,10 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            // Подпись подключаем, только если ключ настроен (на CI его нет)
+            if (keystorePath != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
     compileOptions {
